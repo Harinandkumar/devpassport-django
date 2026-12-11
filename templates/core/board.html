@@ -1,0 +1,42 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <div class="between">
+    <div><div class="eyebrow">Task board</div><h1 style="font-size:30px;margin:0">{{ p.title }}</h1>
+    <div class="muted small" style="margin-top:4px">{{ total }} tasks · {{ members|length }} on the team</div></div>
+    <div class="row"><a class="btn small" href="/projects/{{ p.id }}">Project page</a></div>
+  </div>
+  <div class="grid g4 section" style="align-items:start">
+    {% for col in cols %}
+    <div class="card" style="padding:14px">
+      <div class="between" style="margin-bottom:10px"><b class="small">{{ col.label }}</b><span class="badge">{{ col.tasks|length }}</span></div>
+      <div class="list">
+        {% for t in col.tasks %}
+        <div style="border:1px solid var(--line);border-radius:10px;padding:12px;background:#0b1220">
+          <div style="font-weight:600;font-size:13.5px">{{ t.title }}</div>
+          {% if t.detail %}<div class="muted tiny" style="margin-top:4px">{{ t.detail }}</div>{% endif %}
+          <div class="row tiny" style="margin-top:8px">{% if t.assignee %}<span>{{ t.assignee.first_name }}</span>{% else %}<span class="muted">Unassigned</span>{% endif %}</div>
+          {% if can_edit %}
+          <div class="row" style="margin-top:8px;gap:6px">
+            {% if not t.assignee %}<form class="inline" method="post" action="/tasks/{{ t.id }}/claim">{% csrf_token %}<button class="btn small">Claim</button></form>{% endif %}
+            {% for c in cols %}{% if c.key != col.key and not forloop.counter > 2 %}
+            <form class="inline" method="post" action="/tasks/{{ t.id }}/move">{% csrf_token %}<button class="btn small" name="status" value="{{ c.key }}">{{ c.label }}</button></form>
+            {% endif %}{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% if can_edit %}
+  <form class="card section" method="post" action="/projects/{{ p.id }}/tasks/add">{% csrf_token %}
+    <h3>Add a task</h3>
+    <div class="field"><label>Title</label><input name="title" required placeholder="Interview scheduling flow"></div>
+    <div class="field"><label>Detail</label><textarea name="detail" placeholder="What done looks like."></textarea></div>
+    <button class="btn primary">Add to board</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,32 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Team matching</h1>
+  <p class="muted">Projects that line up with what you actually work in, and developers who fit the roles you posted.</p>
+  <div class="section">
+    <div class="between"><h2>Projects for you</h2><span class="muted tiny">Matched on your skills and your GitHub languages</span></div>
+    <div style="margin:10px 0 14px">{% for s in my_skills %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+    <div class="grid g2">
+      {% for r in ranked %}
+      <a class="card" href="/projects/{{ r.p.id }}">
+        <div class="between"><h3 style="margin:0">{{ r.p.title }}</h3><span class="badge green">{{ r.hits|length }} matching skill{{ r.hits|length|pluralize }}</span></div>
+        <p class="small muted" style="margin:8px 0">{{ r.p.summary }}</p>
+        <div class="row tiny">{% for h in r.hits %}<span class="chip">{{ h }}</span>{% endfor %}</div>
+        <div class="muted tiny" style="margin-top:8px">by {{ r.p.owner.first_name }} · roles: {{ r.p.roles_needed|join:', ' }}</div>
+      </a>
+      {% empty %}<p class="muted small">No overlap yet. Add skills on your profile or import GitHub, then come back.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="section">
+    <div class="between"><h2>Developers for your projects</h2><span class="muted tiny">Matched on the roles you listed</span></div>
+    <div class="grid g2" style="margin-top:14px">
+      {% for d in devs %}
+      <a class="card" href="/p/{{ d.prof.handle }}">
+        <div class="row"><div class="avatar sm">{{ d.prof.user.first_name|slice:":1"|upper }}</div><div><b>{{ d.prof.user.first_name }}</b><div class="muted tiny">{{ d.prof.headline }}</div></div></div>
+        <div class="row tiny" style="margin-top:10px">{% for h in d.hits %}<span class="chip">{{ h }}</span>{% endfor %}</div>
+      </a>
+      {% empty %}<p class="muted small">{% if my_projects %}No developers match the roles you listed yet.{% else %}Post a project and its roles will show up here. <a href="/projects/new" style="color:#a5b4fc">Post a project</a>{% endif %}</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

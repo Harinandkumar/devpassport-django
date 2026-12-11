@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core.models import Application, Contribution, Membership, Profile, Project
+from core.models import Application, Contribution, Membership, Profile, Project, Task
 
 
 def activity(seed, base):
@@ -62,12 +62,9 @@ CONTRIBS = [
 
 
 class Command(BaseCommand):
-    help = 'Seed demo developers, projects and contributions (idempotent).'
+    help = 'Seed demo developers, projects, contributions and tasks (idempotent).'
 
     def handle(self, *args, **options):
-        if Profile.objects.filter(is_demo=True).exists():
-            self.stdout.write('demo data already present')
-            return
         users = {}
         for handle, name, headline, loc, skills, mentor, ghdata in DEMO:
             email = '%s@demo.devpassport.app' % handle
@@ -75,7 +72,7 @@ class Command(BaseCommand):
             if created:
                 user.set_unusable_password()
                 user.save()
-            prof, _ = Profile.objects.update_or_create(user=user, defaults={
+            Profile.objects.update_or_create(user=user, defaults={
                 'handle': handle, 'headline': headline, 'location': loc, 'skills': skills, 'is_demo': True,
                 'is_mentor': mentor, 'github_username': ghdata['login'], 'github_data': ghdata,
                 'github_synced_at': timezone.now(), 'links': {'github': 'https://github.com/' + ghdata['login']}})
@@ -90,4 +87,19 @@ class Command(BaseCommand):
         for handle, proj, title, desc, url, role in CONTRIBS:
             Contribution.objects.get_or_create(user=users[handle], title=title, defaults={
                 'project': projects[proj], 'description': desc, 'url': url, 'role': role, 'verified': True, 'source': 'github'})
+        TASKS = {
+            'CampusHire': [('Drive listing page', 'List of drives with filters by role and CGPA.', 'todo'),
+                           ('Offer comparison table', 'Side by side offers with CSV export.', 'in_progress'),
+                           ('Student profile form', 'Basic details and resume link.', 'done')],
+            'OpenLedger': [('Settle up algorithm', 'Minimum set of transfers.', 'in_progress'), ('Group invite link', 'Shareable join link with expiry.', 'todo')],
+            'AgriSense': [('Offline advisory cache', 'Store the last advisory per farm.', 'review'), ('Soil data import', 'CSV import for soil tests.', 'todo')],
+            'DevNotes': [('Backlink graph', 'Show notes linking to this note.', 'todo'), ('Full text search', 'Postgres tsvector search.', 'done')],
+            'RouteMate': [('Route matching', 'Match riders who share a route.', 'todo')],
+        }
+        for title, rows in TASKS.items():
+            proj = projects.get(title)
+            if not proj:
+                continue
+            for t_title, detail, status in rows:
+                Task.objects.get_or_create(project=proj, title=t_title, defaults={'detail': detail, 'status': status})
         self.stdout.write(self.style.SUCCESS('seeded %d demo developers, %d projects' % (len(users), len(projects))))

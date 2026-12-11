@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from .models import Application, Contribution, Membership, Profile, Project
+from .models import Application, Contribution, Membership, Profile, Project, Task
 
 GH = {'User-Agent': 'DevPassport', 'Accept': 'application/vnd.github+json'}
 
@@ -320,3 +320,85 @@ def settings_view(request):
         update_session_auth_hash(request, request.user)
         return redirect('/settings?saved=1')
     return render(request, 'core/settings.html', {'error': request.GET.get('error'), 'saved': request.GET.get('saved')})
+
+
+COLUMNS = [('todo', 'To do'), ('in_progress', 'In progress'), ('review', 'In review'), ('done', 'Done')]
+
+
+def _is_member(project, user):
+    return Membership.objects.filter(project=project, user=user).exists()
+
+
+def board(request, pk):
+    p = get_object_or_404(Project, pk=pk)
+    me = request.user.profile if request.user.is_authenticated else None
+    members = Membership.objects.filter(project=p).select_related('user', 'user__profile')
+    can_edit = bool(me and _is_member(p, request.user))
+    tasks = Task.objects.filter(project=p).select_related('assignee')
+    cols = []
+    for key, label in COLUMNS:
+        cols.append({'key': key, 'label': label, 'tasks': [t for t in tasks if t.status == key]})
+    return render(request, 'core/board.html', {'p': p, 'cols': cols, 'can_edit': can_edit, 'members': members,
+                                               'total': tasks.count()})
+
+
+@login_required
+@require_POST
+def add_task(request, pk):
+    p = get_object_or_404(Project, pk=pk)
+    title = request.POST.get('title', '').strip()
+    if title and _is_member(p, request.user):
+        Task.objects.create(project=p, title=title, detail=request.POST.get('detail', '').strip())
+    return redirect('/projects/%d/board' % p.id)
+
+
+@login_required
+@require_POST
+def move_task(request, pk):
+    t = get_object_or_404(Task.objects.select_related('project'), pk=pk)
+    status = request.POST.get('status')
+    if status in dict(COLUMNS) and _is_member(t.project, request.user):
+        t.status = status
+        t.save()
+    return redirect('/projects/%d/board' % t.project_id)
+
+
+@login_required
+@require_POST
+def claim_task(request, pk):
+    t = get_object_or_404(Task.objects.select_related('project'), pk=pk)
+    if _is_member(t.project, request.user):
+        t.assignee = request.user
+        t.save()
+    return redirect('/projects/%d/board' % t.project_id)
+
+
+def _norm(items):
+    return set(''.join(ch for ch in (s or '').lower() if ch.isalnum() or ch in '+#.') for s in items)
+
+
+@login_required
+def match(request):
+    me = request.user.profile
+    gh = me.github_data or {}
+    my_skills = [l['name'] for l in (gh.get('languages') or [])] + list(me.skills or [])
+    mine = _norm(my_skills)
+    ranked = []
+    for p in Project.objects.exclude(owner=request.user).select_related('owner'):
+        hits = sorted(mine.intersection(_norm(list(p.stack or []) + list(p.roles_needed or []))))
+        if hits:
+            ranked.append({'p': p, 'hits': hits})
+    ranked.sort(key=lambda r: -len(r['hits']))
+    my_projects = Project.objects.filter(owner=request.user)
+    needed = _norm([r for p in my_projects for r in (p.roles_needed or [])])
+    devs = []
+    if needed:
+        for prof in Profile.objects.exclude(user=request.user).select_related('user'):
+            g = prof.github_data or {}
+            skills = [l['name'] for l in (g.get('languages') or [])] + list(prof.skills or [])
+            hits = sorted(needed.intersection(_norm(skills)))
+            if hits:
+                devs.append({'prof': prof, 'hits': hits})
+        devs.sort(key=lambda d: -len(d['hits']))
+    return render(request, 'core/match.html', {'me': me, 'my_skills': my_skills[:10], 'ranked': ranked[:6],
+                                               'devs': devs[:6], 'my_projects': my_projects})

@@ -15,6 +15,11 @@ urlpatterns = [
     path('projects/<int:pk>', views.project_detail, name='project_detail'),
     path('projects/<int:pk>/apply', views.apply, name='apply'),
     path('applications/<int:pk>/decide', views.decide, name='decide'),
+    path('projects/<int:pk>/board', views.board, name='board'),
+    path('projects/<int:pk>/tasks/add', views.add_task, name='add_task'),
+    path('tasks/<int:pk>/move', views.move_task, name='move_task'),
+    path('tasks/<int:pk>/claim', views.claim_task, name='claim_task'),
+    path('match', views.match, name='match'),
     path('contributions', views.contributions, name='contributions'),
     path('settings', views.settings_view, name='settings'),
 ]
