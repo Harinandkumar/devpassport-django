@@ -1,0 +1,33 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <div class="between">
+    <div><h1 style="font-size:30px">Contribution records</h1><p class="muted">A GitHub pull request or commit link is checked and marked verified.</p></div>
+    <a class="btn" href="/p/{{ me.handle }}">See them on the passport</a>
+  </div>
+  {% if saved %}<div class="ok">Contribution saved.</div>{% endif %}
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <div class="grid g2 section">
+    <form class="card" method="post">{% csrf_token %}
+      <h3>Log a contribution</h3>
+      <div class="field"><label>What did you do</label><input name="title" required placeholder="Built the offer tracking page"></div>
+      <div class="field"><label>Detail</label><textarea name="description"></textarea></div>
+      <div class="field"><label>Your role</label><input name="role" placeholder="Frontend developer"></div>
+      <div class="field"><label>Project</label>
+        <select name="project_id"><option value="">Personal / not listed</option>
+        {% for p in my_projects %}<option value="{{ p.id }}">{{ p.title }}</option>{% endfor %}</select>
+      </div>
+      <div class="field"><label>Link (GitHub PR or commit = verified)</label><input name="url" placeholder="https://github.com/user/repo/pull/12"></div>
+      <button class="btn primary">Save record</button>
+    </form>
+    <div class="card">
+      <h3>Your records ({{ rows|length }})</h3>
+      <div class="list" style="margin-top:10px">
+        {% for c in rows %}
+        <div class="item"><div><b class="small">{{ c.title }}</b><div class="muted tiny">{% if c.project %}{{ c.project.title }}{% else %}Personal{% endif %} · {{ c.role|default:'Contributor' }}</div>{% if c.url %}<a class="tiny" style="color:#a5b4fc" href="{{ c.url }}" target="_blank" rel="noreferrer">open link</a>{% endif %}</div>{% if c.verified %}<span class="badge green">Verified</span>{% else %}<span class="badge">Self-reported</span>{% endif %}</div>
+        {% empty %}<p class="muted small">Nothing yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

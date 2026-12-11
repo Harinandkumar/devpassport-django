@@ -1,0 +1,16 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap" style="max-width:460px">
+  <h1 style="font-size:30px">Create your passport</h1>
+  <p class="muted">One page that proves what you can build. Takes about a minute.</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label>Name</label><input name="name" required placeholder="Harinand Kumar"></div>
+    <div class="field"><label>Email</label><input name="email" type="email" required placeholder="you@example.com"></div>
+    <div class="field"><label>Password (8+ characters)</label><input name="password" type="password" required minlength="8"></div>
+    <div class="field"><label>Headline</label><input name="headline" placeholder="Final-year CS student, Python and SQL"></div>
+    <button class="btn primary">Create passport</button>
+  </form>
+  <p class="small muted" style="margin-top:14px">Already have one? <a href="/login" style="color:#a5b4fc">Log in</a></p>
+</div>
+{% endblock %}

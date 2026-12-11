@@ -1,0 +1,89 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <div class="between">
+    <div class="row">
+      <div class="avatar lg">{{ me.user.first_name|slice:":1"|upper }}</div>
+      <div><h1 style="font-size:30px;margin:0">{{ me.user.first_name }}</h1><div class="muted">{{ me.headline }}</div></div>
+    </div>
+    <div class="row"><a class="btn" href="/p/{{ me.handle }}">View passport</a><a class="btn" href="/profile/edit">Edit profile</a></div>
+  </div>
+  {% if saved %}<div class="ok" style="margin-top:18px">Saved.</div>{% endif %}
+  <div class="grid g2 section">
+    <div class="card">
+      <div class="between"><h3 style="margin:0">Passport readiness</h3><span class="badge {% if done == 4 %}green{% else %}amber{% endif %}">{{ done }}/4</span></div>
+      <div class="list" style="margin-top:14px">
+        {% for s in steps %}
+        <div class="between">
+          <span class="small" style="color:{% if s.done %}#9fb0cf{% else %}#e9eef9{% endif %}">{% if s.done %}✓ {% else %}○ {% endif %}{{ s.label }}</span>
+          {% if not s.done %}<a class="btn small" href="{{ s.href }}">Do it</a>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h3>Your stack</h3>
+      <div>{% for s in me.skills %}<span class="chip">{{ s }}</span>{% empty %}<span class="muted small">Not added yet</span>{% endfor %}</div>
+      <hr class="sep">
+      <div class="between"><span class="muted small">{% if me.github_data %}GitHub: {{ me.github_username }}{% else %}GitHub not imported{% endif %}</span>
+      <a class="btn small" href="/import">{% if me.github_data %}Re-import{% else %}Import{% endif %}</a></div>
+    </div>
+  </div>
+  <div class="section">
+    <h2>Applications waiting on you</h2>
+    {% if incoming %}
+    <div class="list">
+      {% for a in incoming %}
+      <div class="item">
+        <div>
+          <div class="row"><div class="avatar sm">{{ a.user.first_name|slice:":1"|upper }}</div><b>{{ a.user.first_name }}</b><span class="muted tiny">for {{ a.project.title }}</span></div>
+          <p class="small" style="margin:8px 0 0">{{ a.pitch }}</p>
+        </div>
+        <div class="row">
+          <a class="btn small" href="/p/{{ a.user.profile.handle }}">Passport</a>
+          <form class="inline" method="post" action="/applications/{{ a.id }}/decide">{% csrf_token %}<button class="btn small primary" name="decision" value="accept">Accept</button></form>
+          <form class="inline" method="post" action="/applications/{{ a.id }}/decide">{% csrf_token %}<button class="btn small" name="decision" value="decline">Decline</button></form>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}<p class="muted small">Nobody has applied to your projects yet.</p>{% endif %}
+  </div>
+  <div class="grid g2 section">
+    <div class="card">
+      <div class="between"><h3 style="margin:0">My projects</h3><a class="btn small" href="/projects/new">New project</a></div>
+      <div class="list" style="margin-top:12px">
+        {% for p in my_projects %}
+        <a class="item" href="/projects/{{ p.id }}"><div><b>{{ p.title }}</b><div class="muted tiny">{{ p.summary }}</div></div><span class="badge {% if p.status == 'open' %}green{% endif %}">{{ p.status }}</span></a>
+        {% empty %}<p class="muted small">You have not posted a project yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <h3>My applications</h3>
+      <div class="list">
+        {% for a in my_apps %}
+        <a class="item" href="/projects/{{ a.project.id }}"><div><b>{{ a.project.title }}</b><div class="muted tiny">{{ a.pitch }}</div></div>
+        <span class="badge {% if a.status == 'accepted' %}green{% elif a.status == 'declined' %}amber{% else %}blue{% endif %}">{{ a.status }}</span></a>
+        {% empty %}<p class="muted small">No applications yet. Browse projects and apply with your passport.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="grid g2 section">
+    <div class="card"><h3>Teams I am on</h3>
+      <div class="list" style="margin-top:10px">
+        {% for m in teams %}<a class="item" href="/projects/{{ m.project.id }}"><div><b>{{ m.project.title }}</b><div class="muted tiny">as {{ m.role }}</div></div></a>
+        {% empty %}<p class="muted small">Not on a team yet.</p>{% endfor %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="between"><h3 style="margin:0">Recent contributions</h3><a class="btn small" href="/contributions">Add</a></div>
+      <div class="list" style="margin-top:10px">
+        {% for c in contribs %}
+        <div class="item"><div><b class="small">{{ c.title }}</b><div class="muted tiny">{% if c.project %}{{ c.project.title }}{% else %}Personal{% endif %} · {{ c.role|default:'Contributor' }}</div></div>
+        {% if c.verified %}<span class="badge green">Verified</span>{% else %}<span class="badge">Self-reported</span>{% endif %}</div>
+        {% empty %}<p class="muted small">Nothing logged yet.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

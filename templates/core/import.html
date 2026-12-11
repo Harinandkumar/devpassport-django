@@ -1,0 +1,25 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap" style="max-width:620px">
+  <h1 style="font-size:30px">Import from GitHub</h1>
+  <p class="muted">Type your username. We read the public GitHub API, so nothing to install and no token needed.</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label>GitHub username</label><input name="username" value="{{ me.github_username }}" placeholder="Harinandkumar" required></div>
+    <button class="btn primary">{% if me.github_data %}Re-import now{% else %}Build my passport{% endif %}</button>
+  </form>
+  {% if me.github_data %}
+  <div class="card" style="margin-top:18px">
+    <div class="between"><h3 style="margin:0">Last import</h3><span class="badge green">Verified</span></div>
+    <div class="kv" style="margin-top:12px">
+      <span>Account</span><span>{{ me.github_data.login }}</span>
+      <span>Public repos</span><span>{{ me.github_data.public_repos }}</span>
+      <span>Repos on passport</span><span>{{ me.github_data.repos|length }}</span>
+      <span>Stars</span><span>{{ me.github_data.totalStars }}</span>
+    </div>
+    <p class="small muted" style="margin-top:12px">Reads the public GitHub API only: profile, repos, languages and recent public events. No private data.</p>
+    <a class="btn" href="/p/{{ me.handle }}">See the passport</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap" style="max-width:440px">
+  <h1 style="font-size:30px">Log in</h1>
+  <p class="muted">Welcome back. Your passport is where you left it.</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label>Email</label><input name="email" type="email" required></div>
+    <div class="field"><label>Password</label><input name="password" type="password" required></div>
+    <button class="btn primary">Log in</button>
+  </form>
+  <p class="small muted" style="margin-top:14px">New here? <a href="/signup" style="color:#a5b4fc">Create a passport</a></p>
+</div>
+{% endblock %}

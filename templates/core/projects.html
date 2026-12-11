@@ -1,0 +1,24 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <div class="between">
+    <div><h1 style="font-size:32px">Projects</h1><p class="muted">Real projects that need people. Apply with your passport attached.</p></div>
+    <a class="btn primary" href="/projects/new">Post a project</a>
+  </div>
+  <form class="row" style="margin:18px 0" action="/projects">
+    <input name="skill" value="{{ skill }}" placeholder="Filter by skill or role, e.g. React, backend" style="max-width:320px">
+    <button class="btn">Filter</button>
+    {% if skill %}<a class="btn ghost" href="/projects">Clear</a>{% endif %}
+  </form>
+  <div class="grid g2">
+    {% for p in projects %}
+    <a class="card" href="/projects/{{ p.id }}">
+      <div class="between"><h3 style="margin:0">{{ p.title }}</h3><div class="row">{% if p.is_demo %}<span class="badge">Demo</span>{% endif %}<span class="badge {% if p.status == 'open' %}green{% endif %}">{{ p.status }}</span></div></div>
+      <p class="small muted" style="margin:8px 0 10px">{{ p.summary }}</p>
+      <div>{% for s in p.stack %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+      <div class="between tiny muted" style="margin-top:10px"><span>by {{ p.owner.first_name }}</span><span>{{ p.member_count }} on the team · {{ p.applicant_count }} applied</span></div>
+    </a>
+    {% empty %}<p class="muted">No projects match that filter yet.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

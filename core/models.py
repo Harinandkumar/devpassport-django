@@ -1,0 +1,75 @@
+from django.contrib.auth.models import User
+from django.db import models
+
+
+class Profile(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    handle = models.SlugField(unique=True)
+    headline = models.CharField(max_length=160, blank=True)
+    bio = models.TextField(blank=True)
+    location = models.CharField(max_length=120, blank=True)
+    skills = models.JSONField(default=list, blank=True)
+    links = models.JSONField(default=dict, blank=True)
+    github_username = models.CharField(max_length=60, blank=True)
+    github_data = models.JSONField(null=True, blank=True)
+    github_synced_at = models.DateTimeField(null=True, blank=True)
+    is_demo = models.BooleanField(default=False)
+    is_mentor = models.BooleanField(default=False)
+    is_recruiter = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.handle
+
+
+class Project(models.Model):
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='projects')
+    title = models.CharField(max_length=140)
+    summary = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    stack = models.JSONField(default=list, blank=True)
+    roles_needed = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=20, default='open')
+    repo_url = models.URLField(blank=True)
+    is_demo = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class Application(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='applications')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='applications')
+    pitch = models.TextField(blank=True)
+    status = models.CharField(max_length=20, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('project', 'user')
+        ordering = ['-created_at']
+
+
+class Membership(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='memberships')
+    role = models.CharField(max_length=80, default='Contributor')
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('project', 'user')
+
+
+class Contribution(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='contributions')
+    project = models.ForeignKey(Project, null=True, blank=True, on_delete=models.SET_NULL)
+    title = models.CharField(max_length=160)
+    description = models.TextField(blank=True)
+    url = models.URLField(blank=True)
+    role = models.CharField(max_length=80, blank=True)
+    verified = models.BooleanField(default=False)
+    source = models.CharField(max_length=20, default='manual')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

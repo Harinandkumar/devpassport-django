@@ -1,0 +1,17 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap" style="max-width:640px">
+  <h1 style="font-size:30px">Post a project</h1>
+  <p class="muted">Say what you are building and who you need. Applicants arrive with a verified passport.</p>
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label>Title</label><input name="title" required placeholder="CampusHire"></div>
+    <div class="field"><label>One line summary</label><input name="summary" required placeholder="Placement portal where students track drives and offers."></div>
+    <div class="field"><label>Details</label><textarea name="description"></textarea></div>
+    <div class="field"><label>Stack (comma separated)</label><input name="stack" placeholder="Next.js, PostgreSQL"></div>
+    <div class="field"><label>Roles needed (comma separated)</label><input name="roles" placeholder="Frontend developer, Backend developer"></div>
+    <div class="field"><label>Repo link (optional)</label><input name="repo_url" placeholder="https://github.com/you/project"></div>
+    <button class="btn primary">Publish project</button>
+  </form>
+</div>
+{% endblock %}

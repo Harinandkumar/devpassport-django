@@ -1,0 +1,18 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap" style="max-width:640px">
+  <h1 style="font-size:30px">Edit profile</h1>
+  <p class="muted">This is what sits next to your verified GitHub data.</p>
+  <form class="card" method="post">{% csrf_token %}
+    <div class="field"><label>Name</label><input name="name" value="{{ me.user.first_name }}" required></div>
+    <div class="field"><label>Headline</label><input name="headline" value="{{ me.headline }}" placeholder="Backend developer, Python and Postgres"></div>
+    <div class="field"><label>About</label><textarea name="bio">{{ me.bio }}</textarea></div>
+    <div class="field"><label>Location</label><input name="location" value="{{ me.location }}"></div>
+    <div class="field"><label>Skills (comma separated)</label><input name="skills" value="{{ me.skills|join:', ' }}"></div>
+    <div class="field"><label>GitHub URL</label><input name="github" value="{{ links.github|default:'' }}"></div>
+    <div class="field"><label>LinkedIn URL</label><input name="linkedin" value="{{ links.linkedin|default:'' }}"></div>
+    <div class="field"><label>Website</label><input name="website" value="{{ links.website|default:'' }}"></div>
+    <button class="btn primary">Save profile</button>
+  </form>
+</div>
+{% endblock %}

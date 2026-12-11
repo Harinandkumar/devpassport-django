@@ -1,0 +1,53 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Verified proof of work</div>
+    <h1>Your GitHub, turned into a passport recruiters can actually check.</h1>
+    <p class="lead">DevPassport reads your public GitHub and builds one page: verified projects, your stack, real contribution activity and the team roles you have held. No self-written claims, no screenshots.</p>
+    <div class="row" style="margin-top:18px">
+      <a class="btn primary" href="/signup">Create your passport</a>
+      <a class="btn" href="/projects">Browse projects</a>
+      <a class="btn ghost" href="/p/aarav">See a sample passport</a>
+    </div>
+  </section>
+  <div class="grid g3 section">
+    <div class="card stat"><b>{{ stats.devs }}</b><span class="muted small">developers on the platform</span></div>
+    <div class="card stat"><b>{{ stats.projects }}</b><span class="muted small">projects looking for people</span></div>
+    <div class="card stat"><b>{{ stats.contribs }}</b><span class="muted small">verified contributions</span></div>
+  </div>
+  <section class="section">
+    <h2>What a passport shows</h2>
+    <div class="grid g4" style="margin-top:14px">
+      <div class="card"><span class="badge green">Verified</span><h3 style="margin-top:10px">Projects</h3><p class="small muted">Repos pulled straight from the GitHub API, with stars, language and last push date.</p></div>
+      <div class="card"><span class="badge blue">Auto</span><h3 style="margin-top:10px">Stack</h3><p class="small muted">Your languages ranked by how much of your work is actually in them.</p></div>
+      <div class="card"><span class="badge violet">Live</span><h3 style="margin-top:10px">Activity</h3><p class="small muted">Twelve weeks of real events, so a quiet month is visible and a busy one counts.</p></div>
+      <div class="card"><span class="badge amber">Proof</span><h3 style="margin-top:10px">Team roles</h3><p class="small muted">The role you held on each project and the contribution records behind it.</p></div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="between"><h2>Developers to look at</h2><span class="muted small">Demo profiles are marked. Real ones say Verified.</span></div>
+    <div class="grid g3" style="margin-top:14px">
+      {% for d in devs %}
+      <a class="card" href="/p/{{ d.handle }}">
+        <div class="row" style="margin-bottom:10px">
+          <div class="avatar">{{ d.user.first_name|slice:":1"|upper }}</div>
+          <div><div style="font-weight:650">{{ d.user.first_name }} {% if d.is_demo %}<span class="badge">Demo</span>{% else %}<span class="badge green">Verified</span>{% endif %}</div>
+          <div class="muted tiny">{{ d.headline }}</div></div>
+        </div>
+        <div>{% for s in d.skills|slice:":4" %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+        <div class="muted tiny" style="margin-top:6px">{% if d.github_data %}{{ d.github_data.repos|length }} repos · {{ d.github_data.totalStars }} stars{% else %}GitHub not imported yet{% endif %}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="section">
+    <h2>How it works</h2>
+    <div class="grid g3" style="margin-top:14px">
+      <div class="card"><div class="eyebrow">Step 1</div><h3>Sign up</h3><p class="small muted">Email and password. No GitHub app install, no token, no key.</p></div>
+      <div class="card"><div class="eyebrow">Step 2</div><h3>Type your GitHub username</h3><p class="small muted">We read the public API and build the passport in one go.</p></div>
+      <div class="card"><div class="eyebrow">Step 3</div><h3>Apply with proof</h3><p class="small muted">Apply to a project with your passport attached, or post one and pick teammates.</p></div>
+    </div>
+  </section>
+</div>
+{% endblock %}

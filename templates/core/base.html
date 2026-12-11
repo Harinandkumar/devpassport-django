@@ -1,0 +1,16 @@
+{% load static %}<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}DevPassport - verified proof of work for developers{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'css/app.css' %}"></head>
+<body>
+<nav class="top"><div class="wrap navin">
+<a href="/" class="brand"><span class="dot"></span>DevPassport</a>
+<div class="navlinks">
+<a href="/projects">Projects</a>
+{% if me %}<a href="/dashboard">Dashboard</a><a href="/p/{{ me.handle }}">My passport</a><a href="/settings">Settings</a>
+<form class="inline" method="post" action="/logout">{% csrf_token %}<button class="btn ghost small">Log out</button></form>
+{% else %}<a href="/login">Log in</a><a class="btn primary small" href="/signup">Get started</a>{% endif %}
+</div></div></nav>
+<main>{% block content %}{% endblock %}</main>
+<div class="footer"><div class="wrap">DevPassport · proof of work checked against the source. Demo profiles are labelled and can be filtered out.</div></div>
+</body></html>

@@ -1,0 +1,61 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  {% if applied %}<div class="ok" style="margin-top:8px">Application sent. The project lead sees it with your passport.</div>{% endif %}
+  <div class="between">
+    <div>
+      <div class="row"><h1 style="font-size:32px;margin:0">{{ p.title }}</h1>{% if p.is_demo %}<span class="badge">Demo</span>{% endif %}<span class="badge {% if p.status == 'open' %}green{% endif %}">{{ p.status }}</span></div>
+      <div class="muted small" style="margin-top:6px">Led by <a href="/p/{{ p.owner.profile.handle }}" style="color:#a5b4fc">{{ p.owner.first_name }}</a></div>
+    </div>
+    <div class="row">{% if p.repo_url %}<a class="btn small" href="{{ p.repo_url }}" target="_blank" rel="noreferrer">Repo</a>{% endif %}</div>
+  </div>
+  <div class="grid g2 section">
+    <div class="card">
+      <h2>About</h2><p class="small" style="color:#c3cfe4">{{ p.description }}</p><hr class="sep">
+      <h3>Stack</h3><div>{% for s in p.stack %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+      <h3 style="margin-top:16px">Roles needed</h3><div>{% for s in p.roles_needed %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+    </div>
+    <div class="card">
+      <h2>Team</h2>
+      <div class="list" style="margin-top:10px">
+        {% for m in members %}
+        <a class="item" href="/p/{{ m.user.profile.handle }}"><div class="row"><div class="avatar sm">{{ m.user.first_name|slice:":1"|upper }}</div><div><b class="small">{{ m.user.first_name }}</b><div class="muted tiny">{{ m.user.profile.headline }}</div></div></div><span class="badge violet">{{ m.role }}</span></a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    {% if not me %}
+      <div class="card"><p class="small" style="margin:0">Log in to apply with your passport. <a href="/login" style="color:#a5b4fc">Log in</a></p></div>
+    {% elif is_member %}
+      <div class="card"><p class="small muted" style="margin:0">You are on this team{% if is_owner %} as the lead{% endif %}.</p></div>
+    {% elif mine %}
+      <div class="card"><div class="between"><h3 style="margin:0">Your application</h3><span class="badge {% if mine.status == 'accepted' %}green{% elif mine.status == 'declined' %}amber{% else %}blue{% endif %}">{{ mine.status }}</span></div><p class="small muted" style="margin-top:10px">{{ mine.pitch }}</p></div>
+    {% else %}
+      <form class="card" method="post" action="/projects/{{ p.id }}/apply">{% csrf_token %}
+        <h3>Apply with your passport</h3>
+        <div class="field"><label>Why you, in two lines</label><textarea name="pitch" required></textarea></div>
+        <button class="btn primary">Send application</button>
+      </form>
+    {% endif %}
+  </div>
+  {% if is_owner %}
+  <div class="section">
+    <h2>Applications ({{ apps|length }})</h2>
+    <div class="list">
+      {% for a in apps %}
+      <div class="item">
+        <div><div class="row"><b>{{ a.user.first_name }}</b><a class="tiny" style="color:#a5b4fc" href="/p/{{ a.user.profile.handle }}">passport</a></div><p class="small" style="margin:8px 0 0">{{ a.pitch }}</p></div>
+        {% if a.status == 'pending' %}
+        <div class="row">
+          <form class="inline" method="post" action="/applications/{{ a.id }}/decide">{% csrf_token %}<button class="btn small primary" name="decision" value="accept">Accept</button></form>
+          <form class="inline" method="post" action="/applications/{{ a.id }}/decide">{% csrf_token %}<button class="btn small" name="decision" value="decline">Decline</button></form>
+        </div>
+        {% else %}<span class="badge {% if a.status == 'accepted' %}green{% else %}amber{% endif %}">{{ a.status }}</span>{% endif %}
+      </div>
+      {% empty %}<p class="muted small">None yet.</p>{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
