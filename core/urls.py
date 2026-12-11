@@ -29,6 +29,13 @@ urlpatterns = [
     path('interviews', views.interviews, name='interviews'),
     path('interviews/<int:pk>/take', views.take_interview, name='take_interview'),
     path('interviews/<int:pk>/feedback', views.interview_feedback, name='interview_feedback'),
+    path('recruiter', views.recruiter, name='recruiter'),
+    path('recruiter/<int:pk>/shortlist', views.shortlist_dev, name='shortlist_dev'),
+    path('company', views.company, name='company'),
+    path('company/<int:pk>/add-member', views.add_company_member, name='add_company_member'),
+    path('paid', views.paid, name='paid'),
+    path('paid/<int:pk>/milestones', views.add_milestone, name='add_milestone'),
+    path('milestones/<int:pk>/mark', views.mark_milestone, name='mark_milestone'),
     path('contributions', views.contributions, name='contributions'),
     path('settings', views.settings_view, name='settings'),
 ]

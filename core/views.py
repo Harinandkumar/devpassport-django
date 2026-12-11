@@ -11,7 +11,8 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from .models import Application, Contribution, Membership, MentorRequest, MockInterview, Profile, Project, ReviewRequest, Task
+from .models import (Application, Company, CompanyMember, Contribution, Membership, MentorRequest, Milestone,
+                     MockInterview, Profile, Project, ReviewRequest, Shortlist, Task)
 
 GH = {'User-Agent': 'DevPassport', 'Accept': 'application/vnd.github+json'}
 
@@ -542,3 +543,102 @@ def interview_feedback(request, pk):
         iv.status = 'done'
         iv.save()
     return redirect('/interviews?done=1')
+
+
+@login_required
+def recruiter(request):
+    q = request.GET.get('q', '').strip()
+    devs = Profile.objects.select_related('user').filter(is_demo=False) | Profile.objects.select_related('user').filter(is_demo=True)
+    devs = list(Profile.objects.select_related('user').all())
+    if q:
+        needle = _norm([q])
+        kept = []
+        for p in devs:
+            gh = p.github_data or {}
+            pool = _norm(list(p.skills or []) + [l['name'] for l in (gh.get('languages') or [])] + [p.headline or ''])
+            if needle & pool or q.lower() in (p.headline or '').lower() or q.lower() in ' '.join(p.skills or []).lower():
+                kept.append(p)
+        devs = kept
+    shortlisted = {s.developer_id: s for s in Shortlist.objects.filter(recruiter=request.user)}
+    return render(request, 'core/recruiter.html', {'devs': devs[:24], 'q': q, 'shortlisted': shortlisted,
+                                                   'shortlist_count': len(shortlisted)})
+
+
+@login_required
+@require_POST
+def shortlist_dev(request, pk):
+    dev = get_object_or_404(User, pk=pk)
+    if dev.id != request.user.id:
+        Shortlist.objects.get_or_create(recruiter=request.user, developer=dev,
+                                        defaults={'note': request.POST.get('note', '').strip()})
+    return redirect('/recruiter')
+
+
+@login_required
+def company(request):
+    mine = Company.objects.filter(owner=request.user)
+    memberships = CompanyMember.objects.filter(user=request.user).select_related('company')
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        if name:
+            c = Company.objects.create(name=name, domain=request.POST.get('domain', '').strip(), owner=request.user)
+            CompanyMember.objects.get_or_create(company=c, user=request.user, defaults={'role': 'Admin'})
+            return redirect('/company')
+    companies = list(mine) + [m.company for m in memberships if m.company not in list(mine)]
+    rows = []
+    for c in companies:
+        rows.append({'company': c, 'members': CompanyMember.objects.filter(company=c).select_related('user', 'user__profile'),
+                     'projects': Project.objects.filter(company=c), 'is_owner': c.owner_id == request.user.id})
+    return render(request, 'core/company.html', {'rows': rows})
+
+
+@login_required
+@require_POST
+def add_company_member(request, pk):
+    c = get_object_or_404(Company, pk=pk)
+    email = request.POST.get('email', '').strip().lower()
+    user = User.objects.filter(email=email).first()
+    if user and (c.owner_id == request.user.id or CompanyMember.objects.filter(company=c, user=request.user).exists()):
+        CompanyMember.objects.get_or_create(company=c, user=user, defaults={'role': request.POST.get('role', 'Member').strip() or 'Member'})
+    return redirect('/company')
+
+
+@login_required
+def paid(request):
+    if request.method == 'POST':
+        title = request.POST.get('title', '').strip()
+        summary = request.POST.get('summary', '').strip()
+        budget = request.POST.get('budget', '').strip()
+        if title and summary:
+            p = Project.objects.create(owner=request.user, title=title, summary=summary,
+                                       description=request.POST.get('description', '').strip(),
+                                       stack=[s.strip() for s in request.POST.get('stack', '').split(',') if s.strip()],
+                                       roles_needed=[s.strip() for s in request.POST.get('roles', '').split(',') if s.strip()],
+                                       is_paid=True, budget=int(budget) if budget.isdigit() else None)
+            Membership.objects.get_or_create(project=p, user=request.user, defaults={'role': 'Lead'})
+            return redirect('/paid')
+    rows = Project.objects.filter(is_paid=True).select_related('owner', 'owner__profile').prefetch_related('milestones')
+    return render(request, 'core/paid.html', {'rows': rows})
+
+
+@login_required
+@require_POST
+def add_milestone(request, pk):
+    p = get_object_or_404(Project, pk=pk)
+    if p.owner_id == request.user.id:
+        title = request.POST.get('title', '').strip()
+        amount = request.POST.get('amount', '0').strip()
+        if title:
+            Milestone.objects.create(project=p, title=title, amount=int(amount) if amount.isdigit() else 0)
+    return redirect('/paid')
+
+
+@login_required
+@require_POST
+def mark_milestone(request, pk):
+    m = get_object_or_404(Milestone.objects.select_related('project'), pk=pk)
+    status = request.POST.get('status')
+    if m.project.owner_id == request.user.id and status in ('pending', 'in_review', 'approved', 'paid'):
+        m.status = status
+        m.save()
+    return redirect('/paid')

@@ -5,7 +5,8 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core.models import Application, Contribution, Membership, MentorRequest, MockInterview, Profile, Project, ReviewRequest, Task
+from core.models import (Application, Company, CompanyMember, Contribution, Membership, MentorRequest, Milestone,
+                         MockInterview, Profile, Project, ReviewRequest, Shortlist, Task)
 
 
 def activity(seed, base):
@@ -118,4 +119,17 @@ class Command(BaseCommand):
             MentorRequest.objects.get_or_create(topic='Which project should I build next?', mentee=users['meera'], defaults={
                 'mentor': users['aarav'], 'status': 'accepted',
                 'message': 'I want something that shows backend depth, not another CRUD app.'})
+        if 'aarav' in users and 'kabir' in users:
+            comp, _ = Company.objects.get_or_create(name='Samastipur Labs', defaults={'owner': users['aarav'], 'domain': 'samastipurlabs.in'})
+            CompanyMember.objects.get_or_create(company=comp, user=users['aarav'], defaults={'role': 'Admin'})
+            CompanyMember.objects.get_or_create(company=comp, user=users['kabir'], defaults={'role': 'Design'})
+            paid, created = Project.objects.get_or_create(title='Payment gateway integration', defaults={
+                'owner': users['aarav'], 'summary': 'Razorpay checkout plus webhooks for the campus portal.',
+                'description': 'Wire checkout, verify signatures, handle refunds and a retry path.',
+                'stack': ['Django', 'PostgreSQL'], 'roles_needed': ['Backend developer'],
+                'is_paid': True, 'budget': 15000, 'company': comp, 'is_demo': True})
+            Milestone.objects.get_or_create(project=paid, title='Checkout live', defaults={'amount': 6000, 'status': 'paid'})
+            Milestone.objects.get_or_create(project=paid, title='Webhooks and refunds', defaults={'amount': 6000, 'status': 'in_review'})
+            Milestone.objects.get_or_create(project=paid, title='Handover and docs', defaults={'amount': 3000, 'status': 'pending'})
+            Shortlist.objects.get_or_create(recruiter=users['ishita'], developer=users['meera'], defaults={'note': 'Strong SQL, good writeup.'})
         self.stdout.write(self.style.SUCCESS('seeded %d demo developers, %d projects' % (len(users), len(projects))))

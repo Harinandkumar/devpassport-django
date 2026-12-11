@@ -1,0 +1,37 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Company workspace</h1>
+  <p class="muted">Group your projects under a company, add the people who work on them, and keep the hiring side in one place.</p>
+  <form class="card section" method="post" action="/company">{% csrf_token %}
+    <h3>Create a company</h3>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:220px"><label>Name</label><input name="name" required placeholder="Samastipur Labs"></div>
+      <div class="field" style="flex:1;min-width:220px"><label>Domain (optional)</label><input name="domain" placeholder="samastipurlabs.in"></div>
+    </div>
+    <button class="btn primary">Create</button>
+  </form>
+  {% for r in rows %}
+  <div class="card section">
+    <div class="between"><h3 style="margin:0">{{ r.company.name }}</h3><span class="badge">{{ r.members|length }} members</span></div>
+    {% if r.company.domain %}<div class="muted tiny">{{ r.company.domain }}</div>{% endif %}
+    <div class="row" style="margin-top:10px">
+      {% for m in r.members %}<span class="chip">{{ m.user.first_name }} · {{ m.role }}</span>{% endfor %}
+    </div>
+    {% if r.is_owner %}
+    <form class="row" method="post" action="/company/{{ r.company.id }}/add-member" style="margin-top:12px">{% csrf_token %}
+      <input name="email" placeholder="member@example.com" style="max-width:260px">
+      <input name="role" placeholder="Role, e.g. Hiring" style="max-width:180px">
+      <button class="btn small">Add member</button>
+    </form>
+    {% endif %}
+    <hr class="sep">
+    <h3>Projects</h3>
+    <div class="list">
+      {% for p in r.projects %}<a class="item" href="/projects/{{ p.id }}"><div><b class="small">{{ p.title }}</b><div class="muted tiny">{{ p.summary }}</div></div><span class="badge {% if p.is_paid %}amber{% endif %}">{% if p.is_paid %}Paid{% else %}{{ p.status }}{% endif %}</span></a>
+      {% empty %}<p class="muted small">No projects attached yet.</p>{% endfor %}
+    </div>
+  </div>
+  {% empty %}<p class="muted small section">You are not in a company yet.</p>{% endfor %}
+</div>
+{% endblock %}

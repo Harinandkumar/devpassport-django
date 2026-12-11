@@ -1,0 +1,39 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Paid projects</h1>
+  <p class="muted">Work with a budget, split into milestones. Payments happen off the platform for now; the ledger here tracks what is agreed, in review, approved and paid.</p>
+  <form class="card section" method="post" action="/paid">{% csrf_token %}
+    <h3>Post a paid project</h3>
+    <div class="field"><label>Title</label><input name="title" required placeholder="Payment gateway integration"></div>
+    <div class="field"><label>One line summary</label><input name="summary" required placeholder="Razorpay checkout plus webhooks for the campus portal."></div>
+    <div class="field"><label>Details</label><textarea name="description"></textarea></div>
+    <div class="row">
+      <div class="field" style="flex:1;min-width:180px"><label>Budget (INR)</label><input name="budget" placeholder="15000"></div>
+      <div class="field" style="flex:2;min-width:220px"><label>Stack</label><input name="stack" placeholder="Django, PostgreSQL"></div>
+      <div class="field" style="flex:2;min-width:220px"><label>Roles needed</label><input name="roles" placeholder="Backend developer"></div>
+    </div>
+    <button class="btn primary">Post it</button>
+  </form>
+  <div class="section">
+    <h2>Open paid work</h2>
+    <div class="list">
+      {% for p in rows %}
+      <div class="card">
+        <div class="between"><div><b>{{ p.title }}</b> <span class="badge amber">₹{{ p.budget|default:"open" }}</span>
+          <div class="muted tiny">{{ p.summary }} · by {{ p.owner.first_name }}</div></div>
+          <a class="btn small" href="/projects/{{ p.id }}">Project</a></div>
+        <div class="row" style="margin-top:10px">{% for m in p.milestones %}<span class="chip">{{ m.title }} · ₹{{ m.amount }} · {{ m.status }}</span>{% endfor %}</div>
+        {% if p.owner_id == request.user.id %}
+        <form class="row" method="post" action="/paid/{{ p.id }}/milestones" style="margin-top:10px">{% csrf_token %}
+          <input name="title" placeholder="Milestone, e.g. Webhooks live" style="max-width:260px">
+          <input name="amount" placeholder="Amount" style="max-width:120px">
+          <button class="btn small">Add milestone</button>
+        </form>
+        {% endif %}
+      </div>
+      {% empty %}<p class="muted">No paid projects posted yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

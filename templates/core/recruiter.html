@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Recruiter tools</h1>
+  <p class="muted">Search developers by skill, stack or role, and keep a shortlist. Every profile links to a passport checked against GitHub.</p>
+  <form class="row" style="margin:18px 0" action="/recruiter">
+    <input name="q" value="{{ q }}" placeholder="Search a skill or role, e.g. Python, backend" style="max-width:340px">
+    <button class="btn">Search</button>
+    {% if q %}<a class="btn ghost" href="/recruiter">Clear</a>{% endif %}
+    <span class="muted small" style="margin-left:auto">{{ shortlist_count }} on your shortlist</span>
+  </form>
+  <div class="grid g2">
+    {% for d in devs %}
+    <div class="card">
+      <div class="between">
+        <div class="row"><div class="avatar sm">{{ d.user.first_name|slice:":1"|upper }}</div>
+          <div><b>{{ d.user.first_name }}</b> {% if d.is_demo %}<span class="badge">Demo</span>{% else %}<span class="badge green">Verified</span>{% endif %}
+          <div class="muted tiny">{{ d.headline }}</div></div></div>
+        <a class="btn small" href="/p/{{ d.handle }}">Passport</a>
+      </div>
+      <div style="margin-top:10px">{% for s in d.skills|slice:":6" %}<span class="chip">{{ s }}</span>{% endfor %}</div>
+      <div class="between" style="margin-top:10px">
+        <span class="muted tiny">{% if d.github_data %}{{ d.github_data.repos|length }} repos · {{ d.github_data.totalStars }} stars{% endif %}</span>
+        {% if d.user.id in shortlisted %}<span class="badge green">Shortlisted</span>
+        {% else %}<form class="inline" method="post" action="/recruiter/{{ d.user.id }}/shortlist">{% csrf_token %}<button class="btn small">Shortlist</button></form>{% endif %}
+      </div>
+    </div>
+    {% empty %}<p class="muted">No developers match that search.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

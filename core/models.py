@@ -31,6 +31,9 @@ class Project(models.Model):
     roles_needed = models.JSONField(default=list, blank=True)
     status = models.CharField(max_length=20, default='open')
     repo_url = models.URLField(blank=True)
+    is_paid = models.BooleanField(default=False)
+    budget = models.IntegerField(null=True, blank=True)
+    company = models.ForeignKey('Company', null=True, blank=True, on_delete=models.SET_NULL, related_name='projects')
     is_demo = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -125,3 +128,44 @@ class MockInterview(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+
+class Company(models.Model):
+    name = models.CharField(max_length=140)
+    domain = models.CharField(max_length=120, blank=True)
+    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='companies')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.name
+
+
+class CompanyMember(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='company_memberships')
+    role = models.CharField(max_length=60, default='Member')
+
+    class Meta:
+        unique_together = ('company', 'user')
+
+
+class Shortlist(models.Model):
+    recruiter = models.ForeignKey(User, on_delete=models.CASCADE, related_name='shortlists')
+    developer = models.ForeignKey(User, on_delete=models.CASCADE, related_name='shortlisted_by')
+    note = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('recruiter', 'developer')
+        ordering = ['-created_at']
+
+
+class Milestone(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name='milestones')
+    title = models.CharField(max_length=160)
+    amount = models.IntegerField(default=0)
+    status = models.CharField(max_length=20, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['id']
