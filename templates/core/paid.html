@@ -23,7 +23,7 @@
         <div class="between"><div><b>{{ p.title }}</b> <span class="badge amber">₹{{ p.budget|default:"open" }}</span>
           <div class="muted tiny">{{ p.summary }} · by {{ p.owner.first_name }}</div></div>
           <a class="btn small" href="/projects/{{ p.id }}">Project</a></div>
-        <div class="row" style="margin-top:10px">{% for m in p.milestones %}<span class="chip">{{ m.title }} · ₹{{ m.amount }} · {{ m.status }}</span>{% endfor %}</div>
+        <div class="row" style="margin-top:10px">{% for m in p.milestones.all %}<span class="chip">{{ m.title }} · ₹{{ m.amount }} · {{ m.status }}</span>{% endfor %}</div>
         {% if p.owner_id == request.user.id %}
         <form class="row" method="post" action="/paid/{{ p.id }}/milestones" style="margin-top:10px">{% csrf_token %}
           <input name="title" placeholder="Milestone, e.g. Webhooks live" style="max-width:260px">
