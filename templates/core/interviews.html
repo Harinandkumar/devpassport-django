@@ -1,0 +1,52 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Mock interviews</h1>
+  <p class="muted">Practise with someone who has been on the other side of the table.</p>
+  {% if requested %}<div class="ok">Requested. An interviewer can pick it up.</div>{% endif %}
+  {% if done %}<div class="ok">Feedback saved.</div>{% endif %}
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <div class="grid g2 section">
+    <form class="card" method="post" action="/interviews">{% csrf_token %}
+      <h3>Request a mock</h3>
+      <div class="field"><label>Role</label><input name="role" required placeholder="Backend developer (fresher)"></div>
+      <div class="field"><label>Preferred slot</label><input name="slot" type="datetime-local"></div>
+      <div class="field"><label>What to focus on</label><textarea name="notes" placeholder="DBMS and one DSA round, 45 minutes."></textarea></div>
+      <button class="btn primary">Request</button>
+    </form>
+    <div class="card">
+      <h3>Open requests</h3>
+      <div class="list" style="margin-top:10px">
+        {% for iv in upcoming %}
+        <div class="item"><div><b class="small">{{ iv.role }}</b><div class="muted tiny">{{ iv.candidate.first_name }}{% if iv.slot %} · {{ iv.slot|date:"d M, H:i" }}{% endif %}</div>{% if iv.notes %}<p class="small muted" style="margin:6px 0 0">{{ iv.notes }}</p>{% endif %}</div>
+        {% if iv.status == 'requested' %}<form class="inline" method="post" action="/interviews/{{ iv.id }}/take">{% csrf_token %}<button class="btn small primary">Take it</button></form>{% else %}<span class="badge">{{ iv.status }}</span>{% endif %}</div>
+        {% empty %}<p class="muted small">No open requests.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if taking %}
+  <div class="section">
+    <h2>Interviews you are running</h2>
+    <div class="list">
+      {% for iv in taking %}
+      <form class="card" method="post" action="/interviews/{{ iv.id }}/feedback">{% csrf_token %}
+        <b>{{ iv.role }}</b> <span class="muted tiny">with {{ iv.candidate.first_name }}{% if iv.slot %} · {{ iv.slot|date:"d M, H:i" }}{% endif %}</span>
+        <div class="field" style="margin-top:10px"><label>Feedback</label><textarea name="feedback" required placeholder="What was strong, what to fix before the real one."></textarea></div>
+        <button class="btn primary">Save feedback</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="section">
+    <h2>Your requests</h2>
+    <div class="list">
+      {% for iv in mine %}
+      <div class="item"><div><b class="small">{{ iv.role }}</b><div class="muted tiny">{% if iv.interviewer %}with {{ iv.interviewer.first_name }}{% else %}waiting for an interviewer{% endif %}{% if iv.slot %} · {{ iv.slot|date:"d M, H:i" }}{% endif %}</div>
+      {% if iv.feedback %}<p class="small" style="margin:6px 0 0">{{ iv.feedback }}</p>{% endif %}</div>
+      <span class="badge {% if iv.status == 'done' %}green{% elif iv.status == 'scheduled' %}blue{% endif %}">{{ iv.status }}</span></div>
+      {% empty %}<p class="muted small">Nothing requested yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

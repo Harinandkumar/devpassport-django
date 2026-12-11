@@ -85,3 +85,43 @@ class Task(models.Model):
 
     class Meta:
         ordering = ['-updated_at']
+
+
+class MentorRequest(models.Model):
+    mentor = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mentor_requests')
+    mentee = models.ForeignKey(User, on_delete=models.CASCADE, related_name='mentee_requests')
+    topic = models.CharField(max_length=160)
+    message = models.TextField(blank=True)
+    status = models.CharField(max_length=20, default='pending')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ReviewRequest(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='review_requests')
+    title = models.CharField(max_length=160)
+    link = models.URLField(blank=True)
+    description = models.TextField(blank=True)
+    status = models.CharField(max_length=20, default='open')
+    reviewer = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviews_done')
+    feedback = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class MockInterview(models.Model):
+    candidate = models.ForeignKey(User, on_delete=models.CASCADE, related_name='interviews')
+    interviewer = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='interviews_taken')
+    role = models.CharField(max_length=120)
+    slot = models.DateTimeField(null=True, blank=True)
+    notes = models.TextField(blank=True)
+    status = models.CharField(max_length=20, default='requested')
+    feedback = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

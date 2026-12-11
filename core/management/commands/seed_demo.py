@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from core.models import Application, Contribution, Membership, Profile, Project, Task
+from core.models import Application, Contribution, Membership, MentorRequest, MockInterview, Profile, Project, ReviewRequest, Task
 
 
 def activity(seed, base):
@@ -102,4 +102,20 @@ class Command(BaseCommand):
                 continue
             for t_title, detail, status in rows:
                 Task.objects.get_or_create(project=proj, title=t_title, defaults={'detail': detail, 'status': status})
+        if 'aarav' in users and 'meera' in users:
+            ReviewRequest.objects.get_or_create(title='Review my Postgres search query', defaults={
+                'user': users['meera'], 'link': 'https://github.com/kabirn/devnotes/pull/11',
+                'description': 'tsvector search with ranking, worried about index usage on larger tables.'})
+            done_review, _ = ReviewRequest.objects.get_or_create(title='Settle-up flow review', defaults={
+                'user': users['rohan'], 'link': 'https://github.com/ishitar/openledger/pull/18',
+                'description': 'Minimum transfer calculation.', 'reviewer': users['ishita'], 'status': 'done',
+                'feedback': 'Logic is right. Add a test for the three person cycle and guard against negative balances.'})
+            MockInterview.objects.get_or_create(role='Backend developer (fresher)', candidate=users['meera'], defaults={
+                'interviewer': users['aarav'], 'slot': timezone.now() + timedelta(days=3), 'status': 'scheduled',
+                'notes': 'Focus on DBMS and one DSA round.'})
+            MockInterview.objects.get_or_create(role='Mobile developer', candidate=users['rohan'], defaults={
+                'slot': timezone.now() + timedelta(days=5), 'notes': 'React Native deep dive, 45 minutes.'})
+            MentorRequest.objects.get_or_create(topic='Which project should I build next?', mentee=users['meera'], defaults={
+                'mentor': users['aarav'], 'status': 'accepted',
+                'message': 'I want something that shows backend depth, not another CRUD app.'})
         self.stdout.write(self.style.SUCCESS('seeded %d demo developers, %d projects' % (len(users), len(projects))))

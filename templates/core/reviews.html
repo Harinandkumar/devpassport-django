@@ -1,0 +1,54 @@
+{% extends 'core/base.html' %}
+{% block content %}
+<div class="wrap">
+  <h1 style="font-size:32px">Code review exchange</h1>
+  <p class="muted">Post something you want a second pair of eyes on, and review someone else's in return.</p>
+  {% if posted %}<div class="ok">Review request posted.</div>{% endif %}
+  {% if done %}<div class="ok">Feedback submitted.</div>{% endif %}
+  {% if error %}<div class="err">{{ error }}</div>{% endif %}
+  <div class="grid g2 section">
+    <form class="card" method="post" action="/reviews">{% csrf_token %}
+      <h3>Ask for a review</h3>
+      <div class="field"><label>Title</label><input name="title" required placeholder="Review my Postgres search query"></div>
+      <div class="field"><label>PR or repo link</label><input name="link" placeholder="https://github.com/user/repo/pull/12"></div>
+      <div class="field"><label>What to look at</label><textarea name="description" placeholder="Index usage on a large table."></textarea></div>
+      <button class="btn primary">Post request</button>
+    </form>
+    <div class="card">
+      <h3>Open requests</h3>
+      <div class="list" style="margin-top:10px">
+        {% for r in open_reviews %}
+        <div class="item"><div><b class="small">{{ r.title }}</b><div class="muted tiny">by {{ r.user.first_name }}{% if r.link %} · <a href="{{ r.link }}" target="_blank" rel="noreferrer" style="color:#a5b4fc">link</a>{% endif %}</div>{% if r.description %}<p class="small muted" style="margin:6px 0 0">{{ r.description }}</p>{% endif %}</div>
+        <form class="inline" method="post" action="/reviews/{{ r.id }}/claim">{% csrf_token %}<button class="btn small primary">Claim</button></form></div>
+        {% empty %}<p class="muted small">No open requests right now.</p>{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% if to_review %}
+  <div class="section">
+    <h2>Reviews you claimed</h2>
+    <div class="list">
+      {% for r in to_review %}
+      <form class="card" method="post" action="/reviews/{{ r.id }}/submit">{% csrf_token %}
+        <b>{{ r.title }}</b> <span class="muted tiny">by {{ r.user.first_name }}</span>
+        {% if r.link %}<a class="tiny" href="{{ r.link }}" target="_blank" rel="noreferrer" style="color:#a5b4fc;margin-left:8px">open link</a>{% endif %}
+        <p class="small muted" style="margin:8px 0">{{ r.description }}</p>
+        <div class="field"><label>Your feedback</label><textarea name="feedback" required placeholder="What works, what to change, one concrete next step."></textarea></div>
+        <button class="btn primary">Submit feedback</button>
+      </form>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="section">
+    <h2>Your requests</h2>
+    <div class="list">
+      {% for r in mine %}
+      <div class="item"><div><b class="small">{{ r.title }}</b><div class="muted tiny">{% if r.reviewer %}reviewed by {{ r.reviewer.first_name }}{% else %}waiting for a reviewer{% endif %}</div>
+      {% if r.feedback %}<p class="small" style="margin:6px 0 0">{{ r.feedback }}</p>{% endif %}</div>
+      <span class="badge {% if r.status == 'done' %}green{% elif r.status == 'claimed' %}blue{% endif %}">{{ r.status }}</span></div>
+      {% empty %}<p class="muted small">Nothing posted yet.</p>{% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

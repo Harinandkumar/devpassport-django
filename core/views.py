@@ -11,7 +11,7 @@ from django.utils import timezone
 from django.utils.text import slugify
 from django.views.decorators.http import require_POST
 
-from .models import Application, Contribution, Membership, Profile, Project, Task
+from .models import Application, Contribution, Membership, MentorRequest, MockInterview, Profile, Project, ReviewRequest, Task
 
 GH = {'User-Agent': 'DevPassport', 'Accept': 'application/vnd.github+json'}
 
@@ -430,3 +430,115 @@ def match(request):
         devs.sort(key=lambda d: -len(d['hits']))
     return render(request, 'core/match.html', {'me': me, 'my_skills': my_skills[:10], 'ranked': ranked[:6],
                                                'devs': devs[:6], 'my_projects': my_projects})
+
+
+@login_required
+def mentors(request):
+    me = request.user.profile
+    mentor_profiles = Profile.objects.filter(is_mentor=True).exclude(user=request.user).select_related('user')
+    sent = MentorRequest.objects.filter(mentee=request.user).select_related('mentor', 'mentor__profile')
+    incoming = MentorRequest.objects.filter(mentor=request.user).select_related('mentee', 'mentee__profile')
+    return render(request, 'core/mentors.html', {'me': me, 'mentors': mentor_profiles, 'sent': sent, 'incoming': incoming,
+                                                 'sent_ok': request.GET.get('sent')})
+
+
+@login_required
+@require_POST
+def request_mentor(request, pk):
+    mentor = get_object_or_404(User, pk=pk)
+    topic = request.POST.get('topic', '').strip()
+    message = request.POST.get('message', '').strip()
+    if topic and mentor.id != request.user.id:
+        MentorRequest.objects.create(mentor=mentor, mentee=request.user, topic=topic, message=message)
+    return redirect('/mentors?sent=1')
+
+
+@login_required
+@require_POST
+def answer_mentor(request, pk):
+    req = get_object_or_404(MentorRequest, pk=pk, mentor=request.user)
+    req.status = 'accepted' if request.POST.get('status') == 'accept' else 'declined'
+    req.save()
+    return redirect('/mentors')
+
+
+@login_required
+def reviews(request):
+    open_reviews = ReviewRequest.objects.filter(status='open').exclude(user=request.user).select_related('user', 'user__profile')
+    mine = ReviewRequest.objects.filter(user=request.user).select_related('reviewer')
+    to_review = ReviewRequest.objects.filter(reviewer=request.user, status='claimed').select_related('user', 'user__profile')
+    return render(request, 'core/reviews.html', {'open_reviews': open_reviews, 'mine': mine, 'to_review': to_review,
+                                                 'posted': request.GET.get('posted'), 'done': request.GET.get('done'),
+                                                 'error': request.GET.get('error')})
+
+
+@login_required
+@require_POST
+def claim_review(request, pk):
+    rr = get_object_or_404(ReviewRequest, pk=pk)
+    if rr.user_id != request.user.id and rr.status == 'open':
+        rr.reviewer = request.user
+        rr.status = 'claimed'
+        rr.save()
+    return redirect('/reviews')
+
+
+@login_required
+@require_POST
+def submit_review(request, pk):
+    rr = get_object_or_404(ReviewRequest, pk=pk, reviewer=request.user)
+    feedback = request.POST.get('feedback', '').strip()
+    if feedback:
+        rr.feedback = feedback
+        rr.status = 'done'
+        rr.save()
+    return redirect('/reviews?done=1')
+
+
+@login_required
+def interviews(request):
+    upcoming = MockInterview.objects.exclude(candidate=request.user).select_related('candidate', 'candidate__profile', 'interviewer')
+    mine = MockInterview.objects.filter(candidate=request.user).select_related('interviewer')
+    taking = MockInterview.objects.filter(interviewer=request.user, status='scheduled')
+    return render(request, 'core/interviews.html', {'upcoming': upcoming, 'mine': mine, 'taking': taking,
+                                                    'requested': request.GET.get('requested'), 'done': request.GET.get('done'),
+                                                    'error': request.GET.get('error')})
+
+
+@login_required
+@require_POST
+def request_interview(request):
+    role = request.POST.get('role', '').strip()
+    slot = request.POST.get('slot', '').strip()
+    notes = request.POST.get('notes', '').strip()
+    if not role:
+        return redirect('/interviews?error=' + quote('Say which role the mock is for.'))
+    parsed = None
+    if slot:
+        from django.utils.dateparse import parse_datetime
+        parsed = parse_datetime(slot)
+    MockInterview.objects.create(candidate=request.user, role=role, slot=parsed, notes=notes)
+    return redirect('/interviews?requested=1')
+
+
+@login_required
+@require_POST
+def take_interview(request, pk):
+    iv = get_object_or_404(MockInterview, pk=pk)
+    if iv.candidate_id != request.user.id and iv.status == 'requested':
+        iv.interviewer = request.user
+        iv.status = 'scheduled'
+        iv.save()
+    return redirect('/interviews')
+
+
+@login_required
+@require_POST
+def interview_feedback(request, pk):
+    iv = get_object_or_404(MockInterview, pk=pk, interviewer=request.user)
+    feedback = request.POST.get('feedback', '').strip()
+    if feedback:
+        iv.feedback = feedback
+        iv.status = 'done'
+        iv.save()
+    return redirect('/interviews?done=1')
