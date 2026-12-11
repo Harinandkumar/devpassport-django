@@ -373,6 +373,33 @@ def claim_task(request, pk):
     return redirect('/projects/%d/board' % t.project_id)
 
 
+ROLE_KEYWORDS = {
+    'backend': ['python', 'django', 'flask', 'fastapi', 'node', 'nodejs', 'express', 'java', 'spring', 'go', 'php', 'laravel', 'sql', 'postgres', 'postgresql', 'mysql', 'mongodb', 'redis', 'api', 'rest'],
+    'frontend': ['react', 'nextjs', 'next', 'javascript', 'typescript', 'html', 'css', 'tailwind', 'vue', 'angular', 'figma', 'accessibility', 'ui'],
+    'fullstack': ['react', 'nextjs', 'javascript', 'typescript', 'node', 'python', 'django', 'sql', 'postgres', 'api'],
+    'mobile': ['reactnative', 'flutter', 'android', 'kotlin', 'swift', 'ios', 'dart', 'firebase'],
+    'ml': ['python', 'pytorch', 'tensorflow', 'nlp', 'pandas', 'numpy', 'sklearn', 'llm', 'data'],
+    'data': ['python', 'sql', 'pandas', 'airflow', 'spark', 'postgres', 'etl'],
+    'qa': ['testing', 'pytest', 'selenium', 'cypress', 'jest', 'qa', 'automation'],
+    'design': ['figma', 'css', 'design', 'ui', 'ux'],
+    'devops': ['docker', 'kubernetes', 'aws', 'cicd', 'terraform', 'linux'],
+}
+
+
+def expand_roles(roles):
+    out = set()
+    for r in roles or []:
+        key = ''.join(ch for ch in (r or '').lower() if ch.isalnum())
+        hit = False
+        for k, words in ROLE_KEYWORDS.items():
+            if k in key:
+                out.update(words)
+                hit = True
+        if not hit:
+            out.add(key)
+    return out
+
+
 def _norm(items):
     return set(''.join(ch for ch in (s or '').lower() if ch.isalnum() or ch in '+#.') for s in items)
 
@@ -385,12 +412,13 @@ def match(request):
     mine = _norm(my_skills)
     ranked = []
     for p in Project.objects.exclude(owner=request.user).select_related('owner'):
-        hits = sorted(mine.intersection(_norm(list(p.stack or []) + list(p.roles_needed or []))))
+        wanted = _norm(list(p.stack or []) + list(p.roles_needed or [])) | expand_roles(p.roles_needed)
+        hits = sorted(mine.intersection(wanted))
         if hits:
             ranked.append({'p': p, 'hits': hits})
     ranked.sort(key=lambda r: -len(r['hits']))
     my_projects = Project.objects.filter(owner=request.user)
-    needed = _norm([r for p in my_projects for r in (p.roles_needed or [])])
+    needed = _norm([r for p in my_projects for r in (p.roles_needed or [])]) | expand_roles([r for p in my_projects for r in (p.roles_needed or [])])
     devs = []
     if needed:
         for prof in Profile.objects.exclude(user=request.user).select_related('user'):
