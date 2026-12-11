@@ -7,8 +7,26 @@
 <a href="/" class="brand"><span class="dot"></span>DevPassport</a>
 <div class="navlinks">
 <a href="/projects">Projects</a>
-{% if me %}<a href="/match">Match</a><a href="/mentors">Mentors</a><a href="/reviews">Reviews</a><a href="/interviews">Interviews</a><a href="/recruiter">Recruiter</a><a href="/company">Company</a><a href="/paid">Paid</a>{% endif %}
-{% if me %}<a href="/dashboard">Dashboard</a><a href="/p/{{ me.handle }}">My passport</a><a href="/settings">Settings</a>
+{% if me %}
+<details class="menu"><summary>People</summary>
+  <div class="menu-body">
+    <a href="/match">Match</a>
+    <a href="/mentors">Mentors</a>
+    <a href="/reviews">Code reviews</a>
+    <a href="/interviews">Mock interviews</a>
+  </div>
+</details>
+<details class="menu"><summary>Work</summary>
+  <div class="menu-body">
+    <a href="/recruiter">Recruiter tools</a>
+    <a href="/company">Company workspace</a>
+    <a href="/paid">Paid projects</a>
+    <a href="/contributions">Contributions</a>
+  </div>
+</details>
+<a href="/dashboard">Dashboard</a>
+<a href="/p/{{ me.handle }}">My passport</a>
+<a href="/settings">Settings</a>
 <form class="inline" method="post" action="/logout">{% csrf_token %}<button class="btn ghost small">Log out</button></form>
 {% else %}<a href="/login">Log in</a><a class="btn primary small" href="/signup">Get started</a>{% endif %}
 </div></div></nav>

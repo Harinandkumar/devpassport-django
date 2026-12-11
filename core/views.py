@@ -549,7 +549,7 @@ def interview_feedback(request, pk):
 def recruiter(request):
     q = request.GET.get('q', '').strip()
     devs = Profile.objects.select_related('user').filter(is_demo=False) | Profile.objects.select_related('user').filter(is_demo=True)
-    devs = list(Profile.objects.select_related('user').all())
+    devs = list(Profile.objects.select_related('user').exclude(user=request.user))
     if q:
         needle = _norm([q])
         kept = []
